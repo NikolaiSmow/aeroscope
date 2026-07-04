@@ -33,6 +33,7 @@ export function SearchBar() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const aircraft = useFlightStore((s) => s.aircraft);
   const select = useFlightStore((s) => s.select);
   const setSelectedRoute = useFlightStore((s) => s.setSelectedRoute);
@@ -55,6 +56,7 @@ export function SearchBar() {
     setQ(aircraftLabel(item));
     setStatus("idle");
     setMessage(null);
+    setSuggestionsOpen(false);
     select(item.icao24);
   };
 
@@ -110,51 +112,59 @@ export function SearchBar() {
   };
 
   return (
-    <div className="relative w-80">
+    <div className="relative min-w-0 flex-1 sm:max-w-[440px]">
       <form onSubmit={onSubmit} className="relative">
         <Search
-          size={15}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+          size={18}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
           style={{ color: "var(--text-tertiary)" }}
         />
         <input
           value={q}
-          onChange={(e) => {
+        onChange={(e) => {
             setQ(e.target.value);
             setStatus("idle");
             setMessage(null);
+            setSuggestionsOpen(true);
           }}
           placeholder="Flight, callsign, or ICAO24..."
-          className="overlay-surface w-full rounded-xl py-2 pl-9 pr-9 text-sm transition-[border-color] duration-200 focus:outline-none"
+          className="overlay-surface h-14 w-full rounded-xl py-0 pl-12 pr-10 text-[15px] font-medium transition-[border-color,box-shadow] duration-200 focus:outline-none"
           style={{
             color: "var(--text-primary)",
             borderColor: undefined,
           }}
-          onFocus={(e) => { e.currentTarget.style.borderColor = "var(--accent)"; }}
-          onBlur={(e) => { e.currentTarget.style.borderColor = ""; }}
+          onFocus={(e) => {
+            if (trimmed) setSuggestionsOpen(true);
+            e.currentTarget.style.borderColor = "oklch(0.68 0.12 210 / 0.86)";
+            e.currentTarget.style.boxShadow = "0 0 0 3px oklch(0.72 0.14 205 / 0.16), var(--shadow-tight)";
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderColor = "";
+            e.currentTarget.style.boxShadow = "";
+          }}
         />
         {status === "searching" && (
           <Loader2
-            size={15}
-            className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin"
+            size={16}
+            className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin"
             style={{ color: "var(--text-tertiary)" }}
           />
         )}
       </form>
 
-      {trimmed && suggestions.length > 0 && status !== "searching" && (
-        <div className="overlay-surface absolute left-0 top-11 z-30 w-full overflow-hidden rounded-xl shadow-2xl">
+      {suggestionsOpen && trimmed && suggestions.length > 0 && status !== "searching" && (
+        <div className="overlay-surface absolute left-0 top-16 z-30 w-full overflow-hidden rounded-xl">
           {suggestions.map((item) => (
             <button
               key={item.icao24}
               type="button"
               onClick={() => choose(item)}
-              className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-150 last:border-b-0 hover:bg-white/[0.06]"
+              className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-150 last:border-b-0 hover:bg-sky-50/70"
               style={{ borderBottom: "1px solid var(--border-subtle)" }}
             >
               <Plane size={14} className="shrink-0" style={{ color: "var(--accent)" }} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium" style={{ color: "var(--text-primary)" }}>{aircraftLabel(item)}</span>
+                <span className="block truncate text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{aircraftLabel(item)}</span>
                 <span className="block truncate text-xs" style={{ color: "var(--text-tertiary)" }}>
                   {item.icao24.toUpperCase()} · {item.originCountry}
                 </span>
@@ -165,7 +175,7 @@ export function SearchBar() {
       )}
 
       {message && (
-        <div className="overlay-surface absolute left-0 top-11 z-30 w-full rounded-xl px-3 py-2.5 text-xs leading-relaxed shadow-2xl" style={{ color: "var(--text-secondary)" }}>
+        <div className="overlay-surface absolute left-0 top-16 z-30 w-full rounded-xl px-3 py-2.5 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           {message}
           {status === "route-only" && (
             <div className="mt-1" style={{ color: "var(--text-tertiary)" }}>Move or zoom the map to the route area, then search again.</div>

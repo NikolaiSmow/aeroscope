@@ -9,7 +9,12 @@ import { FlightStream } from "@/components/FlightStream";
 
 const FlightMap = dynamic(() => import("@/components/FlightMap").then((m) => m.FlightMap), {
   ssr: false,
-  loading: () => <div className="h-full w-full" style={{ background: "var(--background)" }} />,
+  loading: () => (
+    <div
+      className="h-full w-full"
+      style={{ background: "linear-gradient(135deg, var(--background), oklch(0.88 0.045 220))" }}
+    />
+  ),
 });
 
 export function MapShell() {
@@ -20,20 +25,20 @@ export function MapShell() {
         <FlightStream />
         <AircraftPanel />
 
-        <header className="pointer-events-none absolute left-0 top-0 z-10 flex w-full items-start justify-between gap-4 p-3">
-          <div className="pointer-events-auto flex items-center gap-2.5">
-            <div className="overlay-surface flex items-center gap-2.5 rounded-xl px-3 py-2">
+        <header className="pointer-events-none absolute left-0 top-0 z-10 flex w-full flex-col gap-2 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+            <div className="overlay-surface flex h-14 w-full shrink-0 items-center gap-2.5 rounded-xl px-3 sm:w-auto">
               <AeroScopeMark />
               <div>
-                <h1 className="text-[13px] font-semibold leading-tight tracking-tight" style={{ color: "var(--text-primary)" }}>AeroScope</h1>
-                <p className="text-[9px] font-medium uppercase tracking-[0.08em]" style={{ color: "var(--text-tertiary)" }}>
+                <h1 className="text-[15px] font-bold leading-tight tracking-normal" style={{ color: "var(--text-primary)" }}>AeroScope</h1>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--text-tertiary)" }}>
                   Flight intelligence
                 </p>
               </div>
             </div>
             <SearchBar />
           </div>
-          <div className="pointer-events-auto mt-0.5 mr-11">
+          <div className="pointer-events-auto sm:mr-[3.25rem]">
             <StatusBar />
           </div>
         </header>
@@ -46,22 +51,22 @@ function AeroScopeMark() {
   return (
     <svg
       aria-hidden="true"
-      className="h-7 w-7 shrink-0"
+      className="h-9 w-9 shrink-0"
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <rect width="64" height="64" rx="14" fill="oklch(0.10 0.008 250)" />
+      <rect width="64" height="64" rx="15" fill="oklch(0.20 0.065 260)" />
       <path
         d="M32 9a23 23 0 1 1 0 46 23 23 0 0 1 0-46Z"
-        stroke="oklch(0.25 0.008 250)"
+        stroke="oklch(0.96 0.02 220 / 0.28)"
         strokeWidth="2"
       />
-      <path d="M32 8v8M32 48v8M8 32h8M48 32h8" stroke="oklch(0.32 0.01 250)" strokeWidth="2" strokeLinecap="round" />
-      <path d="M18 45 45 20" stroke="oklch(0.80 0.14 195)" strokeWidth="1.4" strokeLinecap="round" opacity=".28" />
+      <path d="M32 8v8M32 48v8M8 32h8M48 32h8" stroke="oklch(0.96 0.02 220 / 0.36)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M18 45 45 20" stroke="oklch(0.84 0.14 195)" strokeWidth="1.4" strokeLinecap="round" opacity=".34" />
       <path d="M32 32 50 16" stroke="url(#aeroscope-gradient)" strokeWidth="2.6" strokeLinecap="round" />
       <path d="M43.6 18.9 53.7 13.4 49.2 24.1l-2.4-4-4.4-.3Z" fill="url(#aeroscope-gradient)" />
-      <circle cx="32" cy="32" r="3.2" fill="oklch(0.10 0.008 250)" stroke="oklch(0.82 0.14 160)" strokeWidth="2" />
+      <circle cx="32" cy="32" r="3.2" fill="oklch(0.20 0.065 260)" stroke="oklch(0.82 0.14 160)" strokeWidth="2" />
       <defs>
         <linearGradient
           id="aeroscope-gradient"

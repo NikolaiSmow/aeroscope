@@ -1,17 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --background: oklch(0.07 0.008 250);
-  --foreground: oklch(0.93 0.005 250);
-  --surface: oklch(0.13 0.008 250);
-  --surface-elevated: oklch(0.16 0.008 250);
-  --border: oklch(0.25 0.006 250 / 0.5);
-  --border-subtle: oklch(0.25 0.006 250 / 0.25);
-  --text-primary: oklch(0.93 0.005 250);
-  --text-secondary: oklch(0.65 0.01 250);
-  --text-tertiary: oklch(0.50 0.01 250);
-  --accent: oklch(0.75 0.12 195);
-  --accent-dim: oklch(0.75 0.12 195 / 0.12);
+  --background: oklch(0.94 0.028 235);
+  --foreground: oklch(0.22 0.055 260);
+  --surface: oklch(0.985 0.004 250 / 0.88);
+  --surface-solid: oklch(0.99 0.003 250);
+  --surface-elevated: oklch(1 0 0 / 0.72);
+  --border: oklch(0.78 0.024 250 / 0.72);
+  --border-subtle: oklch(0.80 0.022 250 / 0.42);
+  --text-primary: oklch(0.20 0.055 260);
+  --text-secondary: oklch(0.43 0.045 260);
+  --text-tertiary: oklch(0.55 0.038 250);
+  --accent: oklch(0.62 0.16 205);
+  --accent-strong: oklch(0.52 0.20 210);
+  --accent-dim: oklch(0.72 0.15 200 / 0.14);
+  --signal: oklch(0.67 0.17 154);
+  --warning: oklch(0.74 0.16 82);
+  --shadow-soft: 0 18px 48px oklch(0.33 0.05 250 / 0.14);
+  --shadow-tight: 0 8px 24px oklch(0.34 0.05 250 / 0.12);
 }
 
 @theme inline {
@@ -33,10 +39,24 @@
 
 @layer components {
   .overlay-surface {
-    background: oklch(0.10 0.008 250 / 0.85);
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    background: var(--surface);
+    box-shadow: var(--shadow-tight);
+    backdrop-filter: blur(18px) saturate(1.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
     border: 1px solid var(--border);
+  }
+
+  .glass-panel {
+    background: linear-gradient(180deg, oklch(1 0 0 / 0.96), oklch(0.985 0.005 240 / 0.92));
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(22px) saturate(1.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  }
+
+  .hairline-panel {
+    background: oklch(1 0 0 / 0.52);
+    border: 1px solid var(--border-subtle);
   }
 
   .panel-enter {
@@ -68,7 +88,7 @@
 
 /* MapLibre control overrides */
 .maplibregl-ctrl-attrib {
-  background: oklch(0.10 0.008 250 / 0.8) !important;
+  background: oklch(1 0 0 / 0.78) !important;
   color: var(--text-tertiary) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
@@ -77,19 +97,31 @@
   color: var(--text-secondary) !important;
 }
 .maplibregl-ctrl-group {
-  background: oklch(0.10 0.008 250 / 0.85) !important;
+  background: oklch(1 0 0 / 0.82) !important;
   border: 1px solid var(--border) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border-radius: 8px !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-tight) !important;
   overflow: hidden;
 }
 .maplibregl-ctrl-group button {
   background-color: transparent !important;
 }
 .maplibregl-ctrl-group button span {
-  filter: invert(1);
+  filter: invert(18%) sepia(15%) saturate(1422%) hue-rotate(184deg) brightness(90%) contrast(92%);
 }
 .maplibregl-ctrl-group button + button {
   border-top-color: var(--border-subtle) !important;
+}
+
+.maplibregl-ctrl-top-right {
+  top: 204px !important;
+  right: 16px !important;
+}
+
+@media (min-width: 640px) {
+  .maplibregl-ctrl-top-right {
+    top: 86px !important;
+  }
 }

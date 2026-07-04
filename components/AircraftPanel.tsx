@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Database, Plane, X } from "lucide-react";
+import { useState } from "react";
 import { useFlightStore } from "@/lib/store";
 import type { AircraftMetadata, FlightRoute } from "@/lib/aerodatabox";
 import type { Aircraft } from "@/lib/opensky";
@@ -9,9 +10,10 @@ import type { Aircraft } from "@/lib/opensky";
 const CLIENT_METADATA_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const CLIENT_ROUTE_TTL_MS = 12 * 60 * 60 * 1000;
 const QUERY_CACHE_TTL_MS = 24 * 24 * 60 * 60 * 1000;
-const metadataCacheKey = (icao24: string) => `ft:aircraft:v2:${icao24.toLowerCase()}`;
+const ENRICHMENT_REQUEST_GAP_MS = 1_100;
+const metadataCacheKey = (icao24: string) => `ft:aircraft:v3:${icao24.toLowerCase()}`;
 const routeCacheKey = (icao24: string, callsign?: string | null) =>
-  `ft:route:v1:${(callsign || icao24).toLowerCase()}`;
+  `ft:route:v2:${(callsign || icao24).toLowerCase()}`;
 
 type MetadataErrorResponse = {
   error?: string;
@@ -162,16 +164,16 @@ function airportName(airport: FlightRoute["departure"]): string {
 function Metric({ label, value, unit, span }: { label: string; value: string | number | null; unit?: string; span?: boolean }) {
   if (value === null) return null;
   return (
-    <div className={span ? "col-span-2" : ""}>
-      <div className="text-[10px] font-medium uppercase tracking-[0.06em]" style={{ color: "var(--text-tertiary)" }}>
+    <div className={span ? "col-span-2 border-[var(--border-subtle)] p-4" : "min-h-[82px] border-r border-b border-[var(--border-subtle)] p-4"}>
+      <div className="text-[13px] font-medium tracking-normal" style={{ color: "var(--text-secondary)" }}>
         {label}
       </div>
-      <div className="mt-0.5 flex items-baseline gap-1">
-        <span className="text-lg font-semibold tabular-nums leading-tight" style={{ color: "var(--text-primary)" }}>
+      <div className="mt-2 flex items-baseline gap-1.5">
+        <span className="text-[22px] font-bold tabular-nums leading-none tracking-normal" style={{ color: "var(--text-primary)" }}>
           {typeof value === "number" ? value.toLocaleString() : value}
         </span>
         {unit && (
-          <span className="text-[11px] font-medium" style={{ color: "var(--text-tertiary)" }}>{unit}</span>
+          <span className="text-[13px] font-semibold" style={{ color: "var(--text-secondary)" }}>{unit}</span>
         )}
       </div>
     </div>
@@ -181,16 +183,16 @@ function Metric({ label, value, unit, span }: { label: string; value: string | n
 function Row({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === null || value === undefined || value === "") return null;
   return (
-    <div className="flex justify-between gap-4 py-1.5 text-[13px]" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-      <span style={{ color: "var(--text-tertiary)" }}>{label}</span>
-      <span className="font-medium text-right" style={{ color: "var(--text-primary)" }}>{value}</span>
+    <div className="flex min-h-11 items-center justify-between gap-4 px-4 text-[14px]" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+      <span className="font-medium" style={{ color: "var(--text-secondary)" }}>{label}</span>
+      <span className="font-semibold text-right tabular-nums" style={{ color: "var(--text-primary)" }}>{value}</span>
     </div>
   );
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.08em] first:mt-0" style={{ color: "var(--text-tertiary)" }}>
+    <div className="mb-2.5 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] first:mt-0" style={{ color: "var(--text-tertiary)" }}>
       {children}
     </div>
   );
@@ -208,44 +210,44 @@ function RouteProgressWidget({
   const markerPosition = Math.max(12, Math.min(88, progress));
 
   return (
-    <div className="rounded-xl p-3.5" style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)" }}>
+    <div className="hairline-panel rounded-xl p-4">
       <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
         <div className="min-w-0">
-          <div className="truncate text-2xl font-semibold leading-none tracking-tight" style={{ color: "var(--text-primary)" }}>{airportCode(route.departure)}</div>
-          <div className="mt-1.5 truncate text-[10px] font-medium uppercase tracking-wide" style={{ color: "var(--text-tertiary)" }}>
+          <div className="truncate text-2xl font-bold leading-none tracking-normal" style={{ color: "var(--text-primary)" }}>{airportCode(route.departure)}</div>
+          <div className="mt-1.5 truncate text-[11px] font-semibold" style={{ color: "var(--text-tertiary)" }}>
             {airportName(route.departure)}
           </div>
         </div>
         <div
           className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-full"
-          style={{ background: "var(--accent-dim)", color: "var(--accent)" }}
+          style={{ background: "var(--accent-dim)", color: "var(--accent-strong)" }}
         >
           <Plane size={18} fill="currentColor" strokeWidth={0} />
         </div>
         <div className="min-w-0 text-right">
-          <div className="truncate text-2xl font-semibold leading-none tracking-tight" style={{ color: "var(--text-primary)" }}>{airportCode(route.arrival)}</div>
-          <div className="mt-1.5 truncate text-[10px] font-medium uppercase tracking-wide" style={{ color: "var(--text-tertiary)" }}>
+          <div className="truncate text-2xl font-bold leading-none tracking-normal" style={{ color: "var(--text-primary)" }}>{airportCode(route.arrival)}</div>
+          <div className="mt-1.5 truncate text-[11px] font-semibold" style={{ color: "var(--text-tertiary)" }}>
             {airportName(route.arrival)}
           </div>
         </div>
       </div>
 
-      <div className="relative mt-4 h-1.5 rounded-full" style={{ background: "var(--border)" }}>
+      <div className="relative mt-5 h-1.5 rounded-full" style={{ background: "oklch(0.82 0.025 250)" }}>
         <div
           className="h-full rounded-full transition-[width] duration-700"
-          style={{ width: `${progress}%`, background: "var(--accent)" }}
+          style={{ width: `${progress}%`, background: "var(--warning)" }}
         />
         <div
           className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left] duration-700"
           style={{
             left: `${markerPosition}%`,
-            background: "var(--accent)",
-            boxShadow: `0 0 8px var(--accent), 0 0 2px var(--accent)`,
+            background: "var(--warning)",
+            boxShadow: `0 0 0 3px oklch(1 0 0 / 0.92), 0 0 8px var(--warning)`,
           }}
         />
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 text-[11px] font-medium" style={{ color: "var(--text-tertiary)" }}>
+      <div className="mt-3 flex items-center justify-between gap-3 text-[12px] font-semibold" style={{ color: "var(--text-secondary)" }}>
         <span className="min-w-0 truncate">{routeTimeLabel("Departed", departureTime) ?? "Departure unknown"}</span>
         <span className="min-w-0 truncate text-right">{routeTimeLabel("Lands", arrivalTime) ?? route.status ?? "Arrival unknown"}</span>
       </div>
@@ -264,6 +266,9 @@ export function AircraftPanel() {
   const selected: Aircraft | null = selectedIcao24
     ? aircraft.find((a) => a.icao24 === selectedIcao24) ?? null
     : null;
+  const [loadedMeta, setLoadedMeta] = useState<{ icao24: string; data: AircraftMetadata | null } | null>(null);
+  const [loadedRoute, setLoadedRoute] = useState<{ icao24: string; callsign: string | null; data: FlightRoute | null } | null>(null);
+  const [isLoadingEnrichment, setIsLoadingEnrichment] = useState(false);
 
   const {
     data: meta,
@@ -271,7 +276,6 @@ export function AircraftPanel() {
     isFetched,
     isFetching,
     error,
-    refetch,
   } = useQuery({
     queryKey: ["aircraft", selectedIcao24],
     queryFn: () => fetchMetadata(selectedIcao24 as string),
@@ -286,7 +290,6 @@ export function AircraftPanel() {
     isFetched: isRouteFetched,
     isFetching: isRouteFetching,
     error: routeError,
-    refetch: refetchRoute,
   } = useQuery({
     queryKey: ["flight-route", selectedIcao24, selected?.callsign],
     queryFn: async () => {
@@ -302,14 +305,40 @@ export function AircraftPanel() {
 
   const errorMessage = error instanceof Error ? error.message : null;
   const routeErrorMessage = routeError instanceof Error ? routeError.message : null;
-  const needsMetadata = !isFetched || isError || (!meta?.model && !meta?.registration);
-  const needsRoute = !isRouteFetched || isRouteError || !route;
-  const isLoadingAeroData = isFetching || isRouteFetching;
-  const progress = routeProgress(route, selected);
+  const selectedCallsign = selected?.callsign ?? null;
+  const loadedMetaForSelected = loadedMeta?.icao24 === selectedIcao24 ? loadedMeta.data : undefined;
+  const loadedRouteForSelected =
+    loadedRoute?.icao24 === selectedIcao24 && loadedRoute.callsign === selectedCallsign
+      ? loadedRoute.data
+      : undefined;
+  const panelMeta = loadedMetaForSelected !== undefined ? loadedMetaForSelected : meta;
+  const panelRoute = loadedRouteForSelected !== undefined ? loadedRouteForSelected : route;
+  const metadataFetched = loadedMetaForSelected !== undefined || isFetched;
+  const routeFetched = loadedRouteForSelected !== undefined || isRouteFetched;
+  const needsMetadata = !metadataFetched || isError || (!panelMeta?.model && !panelMeta?.registration);
+  const needsRoute = !routeFetched || isRouteError || !panelRoute;
+  const isLoadingAeroData = isFetching || isRouteFetching || isLoadingEnrichment;
+  const progress = routeProgress(panelRoute, selected);
 
   const loadAeroData = async () => {
-    if (!selected) return;
-    await Promise.allSettled([refetch(), refetchRoute()]);
+    if (!selected || !selectedIcao24) return;
+    setIsLoadingEnrichment(true);
+    try {
+      if (needsMetadata) {
+        const data = await fetchMetadata(selectedIcao24);
+        setLoadedMeta({ icao24: selectedIcao24, data });
+      }
+      if (needsMetadata && needsRoute) {
+        await new Promise((resolve) => setTimeout(resolve, ENRICHMENT_REQUEST_GAP_MS));
+      }
+      if (needsRoute) {
+        const data = await fetchRoute(selected);
+        setLoadedRoute({ icao24: selectedIcao24, callsign: selectedCallsign, data });
+        setSelectedRoute(data);
+      }
+    } finally {
+      setIsLoadingEnrichment(false);
+    }
   };
 
   if (!selectedIcao24) return null;
@@ -321,81 +350,71 @@ export function AircraftPanel() {
 
   return (
     <aside
-      className="panel-enter absolute right-0 top-0 z-10 h-full w-full max-w-sm overflow-y-auto p-5 shadow-2xl"
-      style={{
-        background: "oklch(0.10 0.008 250 / 0.92)",
-        backdropFilter: "blur(20px) saturate(1.3)",
-        WebkitBackdropFilter: "blur(20px) saturate(1.3)",
-        borderLeft: "1px solid var(--border)",
-      }}
+      className="glass-panel panel-enter absolute inset-x-3 bottom-3 top-[13rem] z-10 overflow-y-auto rounded-xl p-4 sm:inset-x-auto sm:right-3 sm:top-[5.4rem] sm:w-[396px]"
     >
-      {/* ── Header ── */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
-            {selected?.callsign || meta?.registration || selectedIcao24.toUpperCase()}
+          <h2 className="truncate text-[28px] font-bold leading-none tracking-normal" style={{ color: "var(--text-primary)" }}>
+            {selected?.callsign || panelMeta?.registration || selectedIcao24.toUpperCase()}
           </h2>
-          <div className="mt-0.5 flex items-center gap-2 text-sm">
-            {meta?.airline && <span style={{ color: "var(--text-secondary)" }}>{meta.airline}</span>}
-            {meta?.model && (
+          <div className="mt-2 flex min-w-0 items-center gap-2 text-[15px]">
+            {panelMeta?.airline && <span className="truncate font-semibold" style={{ color: "var(--text-secondary)" }}>{panelMeta.airline}</span>}
+            {panelMeta?.model && (
               <>
-                {meta?.airline && <span style={{ color: "var(--border)" }}>·</span>}
-                <span style={{ color: "var(--text-tertiary)" }}>{meta.model}</span>
+                {panelMeta?.airline && <span style={{ color: "var(--border)" }}>·</span>}
+                <span className="truncate" style={{ color: "var(--text-secondary)" }}>{panelMeta.model}</span>
               </>
             )}
-            {!meta?.airline && !meta?.model && selected?.originCountry && (
+            {!panelMeta?.airline && !panelMeta?.model && selected?.originCountry && (
               <span style={{ color: "var(--text-tertiary)" }}>{selected.originCountry}</span>
             )}
           </div>
         </div>
         <button
           onClick={() => select(null)}
-          className="shrink-0 rounded-lg p-1.5 transition-colors duration-150 hover:bg-white/[0.06]"
-          style={{ color: "var(--text-tertiary)" }}
+          className="shrink-0 rounded-lg p-2 transition-colors duration-150 hover:bg-sky-50"
+          style={{ color: "var(--text-primary)" }}
           aria-label="Close"
         >
-          <X size={16} />
+          <X size={20} />
         </button>
       </div>
 
-      {/* ── Aircraft image ── */}
-      {meta?.imageUrl && (
+      {panelMeta?.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={meta.imageUrl}
-          alt={meta.model ?? "Aircraft"}
+          src={panelMeta.imageUrl}
+          alt={panelMeta.model ?? "Aircraft"}
           className="mt-4 w-full rounded-xl object-cover"
-          style={{ border: "1px solid var(--border)", maxHeight: 160 }}
+          style={{ border: "1px solid var(--border)", maxHeight: 168 }}
         />
       )}
 
-      {/* ── Load data CTA ── */}
       {(needsMetadata || needsRoute) && (
         <button
           type="button"
           onClick={() => void loadAeroData()}
           disabled={isLoadingAeroData || !selected}
-          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors duration-150 disabled:cursor-wait disabled:opacity-50"
+          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-bold transition-colors duration-150 disabled:cursor-wait disabled:opacity-50"
           style={{
-            background: "var(--accent-dim)",
-            color: "var(--accent)",
-            border: "1px solid oklch(0.75 0.12 195 / 0.2)",
+            background: "oklch(0.94 0.04 205 / 0.78)",
+            color: "var(--accent-strong)",
+            border: "1px solid oklch(0.66 0.13 205 / 0.25)",
           }}
         >
           <Database size={14} />
           {isLoadingAeroData
             ? "Loading..."
-            : isFetched || isRouteFetched
+            : metadataFetched || routeFetched
               ? "Load missing data"
               : "Load details and route"}
         </button>
       )}
 
-      {/* ── Telemetry ── */}
       <SectionLabel>Live telemetry</SectionLabel>
       <div
-        className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl p-3.5"
-        style={{ background: "var(--surface)", border: "1px solid var(--border-subtle)" }}
+        className="grid grid-cols-2 overflow-hidden rounded-xl"
+        style={{ background: "oklch(1 0 0 / 0.56)", border: "1px solid var(--border-subtle)" }}
       >
         <Metric label="Altitude" value={alt} unit="ft" />
         <Metric label="Speed" value={spd} unit="kts" />
@@ -414,19 +433,18 @@ export function AircraftPanel() {
         </div>
       )}
 
-      {/* ── Route ── */}
-      {(route || isRouteFetching || isRouteFetched) && (
+      {(panelRoute || isRouteFetching || routeFetched) && (
         <>
           <SectionLabel>Route</SectionLabel>
-          {route && progress !== null && <RouteProgressWidget route={route} progress={progress} />}
-          {route && (
-            <div className="mt-2.5 space-y-0">
-              <Row label="Flight" value={route.number ?? route.callSign ?? null} />
-              <Row label="Status" value={route.status ?? null} />
-              <Row label="Distance" value={formatDistance(route.distanceNm, route.distanceKm)} />
-              <Row label="Depart" value={formatUtcTime(route.departureRevisedUtc ?? route.departureScheduledUtc ?? null)} />
-              <Row label="Arrive" value={formatUtcTime(route.arrivalRevisedUtc ?? route.arrivalScheduledUtc ?? null)} />
-              <Row label="Terminals" value={route.departureTerminal || route.arrivalTerminal ? `${route.departureTerminal ?? "?"} → ${route.arrivalTerminal ?? "?"}` : null} />
+          {panelRoute && progress !== null && <RouteProgressWidget route={panelRoute} progress={progress} />}
+          {panelRoute && (
+            <div className="mt-2.5 overflow-hidden rounded-xl" style={{ background: "oklch(1 0 0 / 0.46)", border: "1px solid var(--border-subtle)" }}>
+              <Row label="Flight" value={panelRoute.number ?? panelRoute.callSign ?? null} />
+              <Row label="Status" value={panelRoute.status ?? null} />
+              <Row label="Distance" value={formatDistance(panelRoute.distanceNm, panelRoute.distanceKm)} />
+              <Row label="Depart" value={formatUtcTime(panelRoute.departureRevisedUtc ?? panelRoute.departureScheduledUtc ?? null)} />
+              <Row label="Arrive" value={formatUtcTime(panelRoute.arrivalRevisedUtc ?? panelRoute.arrivalScheduledUtc ?? null)} />
+              <Row label="Terminals" value={panelRoute.departureTerminal || panelRoute.arrivalTerminal ? `${panelRoute.departureTerminal ?? "?"} → ${panelRoute.arrivalTerminal ?? "?"}` : null} />
             </div>
           )}
           {isRouteFetching && <div className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>Loading route...</div>}
@@ -435,20 +453,19 @@ export function AircraftPanel() {
               {routeErrorMessage?.includes("429") ? "Rate limited. Wait before retrying." : "No route data for this flight."}
             </div>
           )}
-          {isRouteFetched && !isRouteFetching && !isRouteError && !route && (
+          {routeFetched && !isRouteFetching && !isRouteError && !panelRoute && (
             <div className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>No route found.</div>
           )}
         </>
       )}
 
-      {/* ── Aircraft details ── */}
       <SectionLabel>Aircraft</SectionLabel>
-      <div className="space-y-0">
+      <div className="overflow-hidden rounded-xl" style={{ background: "oklch(1 0 0 / 0.46)", border: "1px solid var(--border-subtle)" }}>
         <Row label="ICAO24" value={selectedIcao24.toUpperCase()} />
         <Row label="Origin" value={selected?.originCountry ?? null} />
-        <Row label="Registration" value={meta?.registration ?? null} />
-        <Row label="Type" value={meta?.model ?? null} />
-        <Row label="Manufacturer" value={meta?.productionLine ?? meta?.manufacturer ?? null} />
+        <Row label="Registration" value={panelMeta?.registration ?? null} />
+        <Row label="Type" value={panelMeta?.model ?? null} />
+        <Row label="Manufacturer" value={panelMeta?.productionLine ?? panelMeta?.manufacturer ?? null} />
       </div>
       {isFetching && <div className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>Loading metadata...</div>}
       {!isFetching && isError && (
@@ -460,7 +477,7 @@ export function AircraftPanel() {
               : "No details returned."}
         </div>
       )}
-      {isFetched && !isFetching && !isError && !meta?.model && !meta?.registration && (
+      {metadataFetched && !isFetching && !isError && !panelMeta?.model && !panelMeta?.registration && (
         <div className="mt-2 text-xs" style={{ color: "var(--text-tertiary)" }}>No extended metadata available.</div>
       )}
 
